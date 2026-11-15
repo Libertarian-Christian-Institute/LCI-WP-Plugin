@@ -1,137 +1,449 @@
+/* ==========================================================================
+   AI Chatbot widget
+   Tweak the variables below to re-theme the whole widget.
+   ========================================================================== */
+
 #wp-aca-chat-root {
+    --aca-accent: #1d2b4f;          /* header, launcher, user bubbles, send button */
+    --aca-accent-hover: #2a3d6b;
+    --aca-accent-text: #fff;
+    --aca-bg: #fff;
+    --aca-log-bg: #f5f6f8;
+    --aca-bot-bubble: #fff;
+    --aca-bot-text: #1f2328;
+    --aca-border: #e3e6eb;
+    --aca-muted: #6b7280;
+    --aca-error-bg: #fdecec;
+    --aca-error-text: #9b1c1c;
+    --aca-radius: 16px;
+    --aca-shadow: 0 18px 48px rgba(16, 24, 40, .18), 0 4px 12px rgba(16, 24, 40, .08);
+    --aca-ease: cubic-bezier(.2, .8, .2, 1);
+
     position: fixed;
-    bottom: 16px;
-    left: 16px;
+    bottom: 20px;
+    left: 20px;
     right: auto;
     z-index: 99999;
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--aca-bot-text);
 }
 
-.aca-chat {
-    width: 320px;
-    max-height: 50vh;
-    min-height: 300px;
+#wp-aca-chat-root *,
+#wp-aca-chat-root *::before,
+#wp-aca-chat-root *::after { box-sizing: border-box; }
+
+/* Disable transitions on first paint so the panel doesn't animate on page load */
+#wp-aca-chat-root.aca-no-anim *,
+#wp-aca-chat-root.aca-no-anim *::before,
+#wp-aca-chat-root.aca-no-anim *::after { transition: none !important; animation: none !important; }
+
+/* Reset theme styles that commonly leak onto buttons and inputs */
+#wp-aca-chat-root button,
+#wp-aca-chat-root textarea {
+    font: inherit;
+    margin: 0;
+    letter-spacing: normal;
+    text-transform: none;
+    text-shadow: none;
+    box-shadow: none;
+    min-height: 0;
+    min-width: 0;
+    width: auto;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+#wp-aca-chat-root svg { display: block; }
+
+/* ---------- Launcher ---------- */
+
+#wp-aca-chat-root .aca-chat-launcher {
+    position: relative;
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--aca-accent);
+    color: var(--aca-accent-text);
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(16, 24, 40, .25);
+    transition: transform .2s var(--aca-ease), background-color .2s ease, box-shadow .2s ease;
+}
+
+#wp-aca-chat-root .aca-chat-launcher:hover {
+    background: var(--aca-accent-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(16, 24, 40, .3);
+}
+
+#wp-aca-chat-root .aca-chat-launcher:active { transform: scale(.95); }
+
+.aca-launcher-icon {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    transition: opacity .2s ease, transform .3s var(--aca-ease);
+}
+
+.aca-launcher-close { opacity: 0; transform: rotate(-90deg) scale(.6); }
+.aca-chat.is-open .aca-launcher-open { opacity: 0; transform: rotate(90deg) scale(.6); }
+.aca-chat.is-open .aca-launcher-close { opacity: 1; transform: none; }
+
+/* ---------- Panel ---------- */
+
+.aca-chat-panel {
+    position: absolute;
+    left: 0;
+    bottom: 72px;
+    width: 370px;
+    height: 560px;
+    max-height: calc(100vh - 120px);
+    max-height: calc(100dvh - 120px);
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border-radius: 12px;
-    background: #fff;
-    box-shadow: 0 12px 34px rgba(0,0,0,.18);
-    font: 14px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-}
+    border-radius: var(--aca-radius);
+    background: var(--aca-bg);
+    box-shadow: var(--aca-shadow);
+    transform-origin: bottom left;
 
-.aca-chat-content {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: 0;
-    max-height: 9999px;
-    opacity: 1;
-    transition: max-height .25s ease, opacity 0.2s ease;
-    will-change: max-height, opacity;
-}
-
-.aca-chat.is-minimized .aca-chat-content {
-    max-height: 0;
+    /* closed state */
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
+    transform: translateY(12px) scale(.96);
+    transition:
+        opacity .18s ease,
+        transform .25s var(--aca-ease),
+        visibility 0s linear .25s;
 }
 
-.aca-chat.is-minimized {
-    min-height: 40px;
-    max-height: 40px;
-    opacity: 0.1;
-    transition: opacity 0.2s ease, max-height 0.2s ease;
+.aca-chat.is-open .aca-chat-panel {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+    transition:
+        opacity .2s ease,
+        transform .3s var(--aca-ease),
+        visibility 0s;
 }
-.aca-chat.is-minimized:hover { opacity: 0.8; }
 
-
+/* ---------- Header ---------- */
 
 .aca-chat-header {
-    padding: 10px 12px;
-    background: #111;
-    color: #fff;
-    font-weight: 600;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 10px 12px 14px;
+    background: var(--aca-accent);
+    color: var(--aca-accent-text);
+    flex-shrink: 0;
 }
+
+.aca-chat-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(255, 255, 255, .15);
+    flex-shrink: 0;
+}
+
+.aca-chat-title {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.aca-chat-title-text { font-weight: 600; font-size: 15px; }
+
+.aca-chat-badge {
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    padding: 3px 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .18);
+}
+
+#wp-aca-chat-root .aca-chat-minimize {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    transition: background-color .15s ease;
+}
+
+#wp-aca-chat-root .aca-chat-minimize:hover { background: rgba(255, 255, 255, .15); }
+
+/* ---------- Message log ---------- */
 
 .aca-chat-log {
-    padding: 10px;
     flex: 1;
-    min-height: 100px;
+    min-height: 0;
     overflow-y: auto;
-    background: #f7f7f7;
-}
-
-.aca-chat-row {
+    overscroll-behavior: contain;
+    padding: 16px 14px 8px;
+    background: var(--aca-log-bg);
     display: flex;
-    margin: 6px 0;
+    flex-direction: column;
+    gap: 8px;
 }
 
+.aca-chat-welcome {
+    margin: auto 0;
+    padding: 8px 12px;
+    text-align: center;
+    color: var(--aca-muted);
+}
+
+.aca-chat-welcome p { margin: 0 0 4px; }
+.aca-chat-welcome-title { font-size: 16px; font-weight: 600; color: var(--aca-bot-text); }
+
+.aca-chat-row { display: flex; }
 .aca-chat-row.user { justify-content: flex-end; }
 
+.aca-chat-row.is-new { animation: aca-in .28s var(--aca-ease) both; }
+
+@keyframes aca-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: none; }
+}
+
 .aca-chat-bubble {
-    max-width: 75%;
+    max-width: 85%;
+    padding: 9px 13px;
+    border-radius: 16px;
+    border-bottom-left-radius: 5px;
+    background: var(--aca-bot-bubble);
+    color: var(--aca-bot-text);
+    border: 1px solid var(--aca-border);
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.aca-chat-row.user .aca-chat-bubble {
+    background: var(--aca-accent);
+    color: var(--aca-accent-text);
+    border-color: transparent;
+    border-radius: 16px;
+    border-bottom-right-radius: 5px;
+    white-space: pre-wrap;
+}
+
+.aca-chat-bubble.is-error {
+    background: var(--aca-error-bg);
+    color: var(--aca-error-text);
+    border-color: transparent;
+}
+
+.aca-chat-bubble.is-card { max-width: 100%; }
+
+/* Markdown inside assistant bubbles */
+.aca-chat-bubble p { margin: 0 0 .55em; }
+.aca-chat-bubble > :last-child,
+.aca-chat-bubble p:last-child { margin-bottom: 0; }
+.aca-chat-bubble ul,
+.aca-chat-bubble ol { margin: .25em 0 .55em; padding-left: 1.3em; }
+.aca-chat-bubble li { margin: .15em 0; }
+.aca-chat-bubble a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.aca-chat-bubble code {
+    font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: rgba(0, 0, 0, .06);
+    padding: .1em .35em;
+    border-radius: 4px;
+}
+.aca-chat-bubble pre {
+    margin: .4em 0;
     padding: 8px 10px;
-    border-radius: 12px;
-    background: #e9eefb;
+    background: rgba(0, 0, 0, .06);
+    border-radius: 8px;
+    overflow-x: auto;
+}
+.aca-chat-bubble pre code { background: none; padding: 0; }
+.aca-chat-bubble blockquote {
+    margin: .4em 0;
+    padding-left: 10px;
+    border-left: 3px solid var(--aca-border);
+    color: var(--aca-muted);
 }
 
-.aca-chat-row.user .aca-chat-bubble {background: #d1f1d3; }
-
-.aca-chat-form {
-    display: flex;
-    border-top: 1px solid #e9e9e9;
-}
-
-.aca-chat-input {
-    flex: 1;
-    padding: 10px;
-    border: 0;
-    outline: none;
-}
-
-.aca-chat-send {
-    border: 0;
-    padding: 0 14px;
-    cursor: pointer;
-    background: #111;
-    color: #fff;
-    font-weight: 600;
-}
-
-.aca-chat-minimize {
-    background: transparent;
-    border: none;
-    color: #fff;
-    font-size: 16px;
-    cursor: pointer;
-    line-height: 1;
-}
-
-.aca-chat-minimize:hover { opacity: .85; }
-
+/* Typing indicator */
 .aca-chat-bubble.typing {
-  background: #e9eefb;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 12px 14px;
 }
 
 .aca-typing-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #7180b9;
-  opacity: 0.6;
-  animation: aca-bounce 1s infinite ease-in-out;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--aca-muted);
+    animation: aca-bounce 1.2s infinite ease-in-out;
 }
 
-.aca-typing-dot:nth-child(2) { animation-delay: 0.15s; }
-.aca-typing-dot:nth-child(3) { animation-delay: 0.30s; }
+.aca-typing-dot:nth-child(2) { animation-delay: .15s; }
+.aca-typing-dot:nth-child(3) { animation-delay: .3s; }
 
 @keyframes aca-bounce {
-  0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
-  40% { transform: translateY(-4px); opacity: 1; }
+    0%, 70%, 100% { transform: translateY(0); opacity: .35; }
+    35%           { transform: translateY(-4px); opacity: 1; }
+}
+
+/* Follow-up / contact card */
+.aca-follow-card { display: grid; gap: .6rem; }
+.aca-follow-title { display: flex; align-items: center; gap: .5rem; font-weight: 600; }
+.aca-follow-card p { margin: 0; color: #444; }
+.aca-follow-card small { color: var(--aca-muted); font-size: 12px; }
+.aca-follow-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+
+#wp-aca-chat-root .aca-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .4rem .65rem;
+    border: 1px solid var(--aca-border);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--aca-accent);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color .15s ease, border-color .15s ease;
+}
+
+#wp-aca-chat-root .aca-btn:hover { background: var(--aca-log-bg); border-color: #cfd4dc; }
+#wp-aca-chat-root .aca-btn .dashicons { font-size: 16px; width: 16px; height: 16px; }
+
+/* ---------- Composer ---------- */
+
+.aca-chat-form {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 10px 10px 10px 14px;
+    border-top: 1px solid var(--aca-border);
+    background: var(--aca-bg);
+    flex-shrink: 0;
+}
+
+#wp-aca-chat-root .aca-chat-input {
+    flex: 1;
+    display: block;
+    height: 38px;
+    max-height: 120px;
+    padding: 8px 12px;
+    border: 1px solid var(--aca-border);
+    border-radius: 19px;
+    background: var(--aca-log-bg);
+    color: var(--aca-bot-text);
+    line-height: 20px;
+    resize: none;
+    overflow-y: auto;
+    outline: none;
+    transition: border-color .15s ease, background-color .15s ease;
+}
+
+#wp-aca-chat-root .aca-chat-input::placeholder { color: var(--aca-muted); opacity: 1; }
+
+#wp-aca-chat-root .aca-chat-input:focus {
+    border-color: var(--aca-accent);
+    background: var(--aca-bg);
+}
+
+.aca-chat-counter {
+    position: absolute;
+    right: 60px;
+    top: -22px;
+    padding: 1px 7px;
+    font-size: 11px;
+    color: var(--aca-muted);
+    background: var(--aca-bg);
+    border-radius: 999px;
+    opacity: 0;
+    transition: opacity .15s ease;
+    pointer-events: none;
+}
+
+.aca-chat-counter.is-visible { opacity: 1; }
+.aca-chat-counter.is-limit { color: var(--aca-error-text); }
+
+#wp-aca-chat-root .aca-chat-send {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: var(--aca-accent);
+    color: var(--aca-accent-text);
+    cursor: pointer;
+    transition: background-color .15s ease, transform .15s var(--aca-ease), opacity .15s ease;
+}
+
+#wp-aca-chat-root .aca-chat-send:hover:not(:disabled) { background: var(--aca-accent-hover); }
+#wp-aca-chat-root .aca-chat-send:active:not(:disabled) { transform: scale(.92); }
+#wp-aca-chat-root .aca-chat-send:disabled { opacity: .35; cursor: default; }
+
+/* ---------- Focus rings (keyboard only) ---------- */
+
+#wp-aca-chat-root button:focus { outline: none; }
+#wp-aca-chat-root button:focus-visible,
+#wp-aca-chat-root .aca-btn:focus-visible {
+    outline: 2px solid var(--aca-accent);
+    outline-offset: 2px;
+}
+#wp-aca-chat-root .aca-chat-header button:focus-visible { outline-color: #fff; outline-offset: -2px; }
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 480px) {
+    #wp-aca-chat-root { bottom: 14px; left: 14px; }
+
+    .aca-chat-panel {
+        position: fixed;
+        left: 8px;
+        right: 8px;
+        bottom: 80px;
+        width: auto;
+        height: calc(100vh - 96px);
+        height: calc(100dvh - 96px);
+        max-height: none;
+    }
+
+    /* 16px stops iOS Safari from zooming in when the input is focused */
+    #wp-aca-chat-root .aca-chat-input { font-size: 16px; }
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+    #wp-aca-chat-root *,
+    #wp-aca-chat-root *::before,
+    #wp-aca-chat-root *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+}
+
+@media print {
+    #wp-aca-chat-root { display: none; }
 }

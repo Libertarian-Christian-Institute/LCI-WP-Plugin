@@ -2,7 +2,7 @@
 /*
 Plugin Name: Azure Chatbot Interface V2
 Description: Provides the frontend interface for Azure hosted RAG Chatbot
-Version: 0.0.46
+Version: 0.0.47
 Author: Zongyu Carnes
 */
 
@@ -12,7 +12,7 @@ if (!defined('ABSPATH')) exit;
 require_once __DIR__ . '/includes/aca-endpoint.php';
 // load scripts
 add_action('wp_enqueue_scripts', function() {
-    $ver = '0.0.46';
+    $ver = '0.0.47';
     wp_enqueue_style('aca-chat', plugin_dir_url(__FILE__).'assets/css/chat.css', [], $ver);
 
     wp_enqueue_script('aca-chat', plugin_dir_url(__FILE__).'assets/js/chat.js', [], $ver, true);
