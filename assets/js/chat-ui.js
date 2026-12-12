@@ -31,6 +31,39 @@ function el(tag, attrs = {}, ...kids) {
     return n;
 }
 
+const LABEL = 'LCI Chatbot';
+
+// Only http(s) links; anything else (javascript:, data:) is dropped.
+function safeUrl(raw) {
+    try {
+        const u = new URL(String(raw || ''), window.location.href);
+        return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : null;
+    } catch {
+        return null;
+    }
+}
+
+// "Related LCI articles" list, built from DOM nodes (textContent) so titles can't inject HTML.
+function renderSources(sources) {
+    const items = (Array.isArray(sources) ? sources : [])
+        .map(src => ({ ...src, href: safeUrl(src && src.link) }))
+        .filter(src => src.href);
+    if (!items.length) return null;
+
+    const list = el('ul', { class: 'aca-sources-list' });
+    for (const src of items) {
+        const link = el('a', { href: src.href, target: '_blank', rel: 'noopener' }, String(src.title || src.href));
+        const li = el('li', {}, link);
+        const author = String(src.author || '').trim();
+        if (author && author.toLowerCase() !== 'guest contributor') {
+            li.append(el('span', { class: 'aca-sources-author' }, ` · ${author}`));
+        }
+        list.append(li);
+    }
+    return el('div', { class: 'aca-sources' },
+        el('p', { class: 'aca-sources-title' }, 'Related LCI articles'), list);
+}
+
 function renderMessageToHTML(rawText) {
     const html = marked.parse(String(rawText ?? ''), { breaks: true });
 
@@ -56,19 +89,22 @@ export function render(rootID) {
         'aria-controls': 'aca-chat-panel', 'aria-expanded': 'false', 'aria-label': 'Open chat'
     });
     launcher.innerHTML =
-        `<span class="aca-launcher-icon aca-launcher-open">${ICONS.chat}</span>` +
-        `<span class="aca-launcher-icon aca-launcher-close">${ICONS.close}</span>`;
+        `<span class="aca-launcher-icons" aria-hidden="true">` +
+            `<span class="aca-launcher-icon aca-launcher-open">${ICONS.chat}</span>` +
+            `<span class="aca-launcher-icon aca-launcher-close">${ICONS.close}</span>` +
+        `</span>` +
+        `<span class="aca-launcher-label">${LABEL}</span>`;
 
     const panel = el('div', {
         class: 'aca-chat-panel', id: 'aca-chat-panel',
-        role: 'dialog', 'aria-label': 'AI Chatbot'
+        role: 'dialog', 'aria-label': LABEL
     });
 
     const header = el('div', { class: 'aca-chat-header' });
     const avatar = el('span', { class: 'aca-chat-avatar', 'aria-hidden': 'true' });
     avatar.innerHTML = ICONS.bot;
     const titleWrap = el('div', { class: 'aca-chat-title' },
-        el('span', { class: 'aca-chat-title-text' }, 'AI Chatbot'),
+        el('span', { class: 'aca-chat-title-text' }, LABEL),
         el('span', { class: 'aca-chat-badge' }, 'Beta')
     );
     const miniBtn = el('button', {
@@ -96,7 +132,14 @@ export function render(rootID) {
     sendBtn.innerHTML = ICONS.send;
     form.append(input, counter, sendBtn);
 
-    panel.append(header, log, form);
+    const disclaimer = el('p', { class: 'aca-chat-disclaimer' },
+        'AI can make mistakes. Check answers against the linked articles. ');
+    const aboutUrl = safeUrl(window.chatConfig && chatConfig.aboutUrl);
+    if (aboutUrl) {
+        disclaimer.append(el('a', { href: aboutUrl, target: '_blank', rel: 'noopener' }, 'How this works'));
+    }
+
+    panel.append(header, log, form, disclaimer);
     box.append(panel, launcher);
     root.append(box);
 
@@ -119,6 +162,8 @@ export function render(rootID) {
             bubble.innerHTML = DOMPurify.sanitize(msg.content, { ADD_ATTR: ['target'] });
         } else if (msg.role === 'assistant') {
             bubble.innerHTML = renderMessageToHTML(msg.content);
+            const sources = renderSources(msg.sources);
+            if (sources) bubble.append(sources);
         } else {
             bubble.textContent = msg.content;
         }
@@ -247,7 +292,8 @@ export function render(rootID) {
         log.append(welcome);
     }
 
-    setOpen(sessionStorage.getItem(MIN_KEY) !== '1', { focus: false });
+    // Closed by default. Stays open across page loads only if the visitor opened it this session.
+    setOpen(sessionStorage.getItem(MIN_KEY) === '0', { focus: false });
     updateComposer();
     // Let the first paint happen without transitions so the panel doesn't animate on page load.
     requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('aca-no-anim')));
@@ -275,7 +321,7 @@ export function render(rootID) {
         try {
             const reply = await sendMessageToACA(text, chatHistory, alreadyPrompted);
             typing.remove();
-            addMessage({ role: 'assistant', content: reply.answer || 'No Answer' });
+            addMessage({ role: 'assistant', content: reply.answer || 'No Answer', sources: reply.sources || [] });
 
             if (reply.delayPrompt) {
                 store_prompt_flag(true, 1);

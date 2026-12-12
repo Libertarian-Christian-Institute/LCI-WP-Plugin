@@ -57,27 +57,40 @@
 
 /* ---------- Launcher ---------- */
 
+/* Subtle pill: icon + "LCI Chatbot" label, outlined rather than a solid circle. */
 #wp-aca-chat-root .aca-chat-launcher {
-    position: relative;
-    width: 56px;
-    height: 56px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: var(--aca-accent);
-    color: var(--aca-accent-text);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 16px 0 12px;
+    border: 1px solid var(--aca-border);
+    border-radius: 999px;
+    background: var(--aca-bg);
+    color: var(--aca-accent);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
     cursor: pointer;
-    box-shadow: 0 8px 24px rgba(16, 24, 40, .25);
-    transition: transform .2s var(--aca-ease), background-color .2s ease, box-shadow .2s ease;
+    box-shadow: 0 2px 10px rgba(16, 24, 40, .12);
+    opacity: .92;
+    transition: opacity .2s ease, box-shadow .2s ease, border-color .2s ease;
 }
 
-#wp-aca-chat-root .aca-chat-launcher:hover {
-    background: var(--aca-accent-hover);
-    transform: translateY(-2px);
-    box-shadow: 0 12px 28px rgba(16, 24, 40, .3);
+#wp-aca-chat-root .aca-chat-launcher:hover,
+.aca-chat.is-open .aca-chat-launcher {
+    opacity: 1;
+    border-color: #cfd4dc;
+    box-shadow: 0 4px 16px rgba(16, 24, 40, .18);
 }
 
-#wp-aca-chat-root .aca-chat-launcher:active { transform: scale(.95); }
+.aca-launcher-icons {
+    position: relative;
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
 
 .aca-launcher-icon {
     position: absolute;
@@ -86,6 +99,8 @@
     place-items: center;
     transition: opacity .2s ease, transform .3s var(--aca-ease);
 }
+
+.aca-launcher-icon svg { width: 20px; height: 20px; }
 
 .aca-launcher-close { opacity: 0; transform: rotate(-90deg) scale(.6); }
 .aca-chat.is-open .aca-launcher-open { opacity: 0; transform: rotate(90deg) scale(.6); }
@@ -96,7 +111,7 @@
 .aca-chat-panel {
     position: absolute;
     left: 0;
-    bottom: 72px;
+    bottom: 52px;
     width: 370px;
     height: 560px;
     max-height: calc(100vh - 120px);
@@ -402,6 +417,43 @@
 #wp-aca-chat-root .aca-chat-send:active:not(:disabled) { transform: scale(.92); }
 #wp-aca-chat-root .aca-chat-send:disabled { opacity: .35; cursor: default; }
 
+/* ---------- Disclaimer ---------- */
+
+.aca-chat-disclaimer {
+    margin: 0;
+    padding: 0 14px 8px;
+    background: var(--aca-bg);
+    color: var(--aca-muted);
+    font-size: 11px;
+    line-height: 1.4;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.aca-chat-disclaimer a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* ---------- Sources under answers ---------- */
+
+.aca-sources {
+    margin-top: .7em;
+    padding-top: .55em;
+    border-top: 1px solid var(--aca-border);
+    font-size: 13px;
+}
+
+.aca-chat-bubble .aca-sources-title {
+    margin: 0 0 .3em;
+    color: var(--aca-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+}
+
+.aca-chat-bubble .aca-sources-list { margin: 0; padding-left: 1.1em; }
+.aca-chat-bubble .aca-sources-list li { margin: .2em 0; }
+.aca-sources-author { color: var(--aca-muted); }
+
 /* ---------- Focus rings (keyboard only) ---------- */
 
 #wp-aca-chat-root button:focus { outline: none; }
@@ -421,10 +473,10 @@
         position: fixed;
         left: 8px;
         right: 8px;
-        bottom: 80px;
+        bottom: 64px;
         width: auto;
-        height: calc(100vh - 96px);
-        height: calc(100dvh - 96px);
+        height: calc(100vh - 80px);
+        height: calc(100dvh - 80px);
         max-height: none;
     }
 
